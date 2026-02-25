@@ -1,0 +1,11 @@
+fastapi[standard]
+fastapi-mail
+sqlalchemy
+psycopg2
+alembic
+python-jose
+passlib[bcrypt]
+cryptography
+pydantic
+pydantic-settings
+python-slugify

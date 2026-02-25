@@ -1,0 +1,82 @@
+version: '3.8'
+
+services:
+  # FastAPI Application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: banglar_yuva_sathi_api
+    ports:
+      - "8000:8000"
+    environment:
+      - ENV=production
+      - DATABASE_URL=${DATABASE_URL}
+      - SECRET_KEY=${SECRET_KEY}
+      - FERNET_KEY=${FERNET_KEY}
+      - ACCESS_TOKEN_EXPIRE=${ACCESS_TOKEN_EXPIRE:-60}
+      - EMAIL_VERIFICATION_EXPIRE=${EMAIL_VERIFICATION_EXPIRE:-30}
+      - FILE_MAX_SIZE_MB=${FILE_MAX_SIZE_MB:-5}
+      - FILE_STORAGE_PATH=${FILE_STORAGE_PATH:-private_uploads}
+      - FILE_ALLOWED_EXTENSIONS=${FILE_ALLOWED_EXTENSIONS:-pdf,jpg,jpeg,png}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_FROM=${SMTP_FROM}
+      - SMTP_USERNAME=${SMTP_USERNAME}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - CORS_ORIGINS=${CORS_ORIGINS:-["*"]}
+    volumes:
+      - ./private_uploads:/app/private_uploads
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      - db
+
+  # PostgreSQL Database (Optional - comment out if using external DB like Neon)
+  db:
+    image: postgres:15-alpine
+    container_name: banglar_yuva_sathi_db
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-neondb}
+      - POSTGRES_USER=${POSTGRES_USER:-neondb_owner}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-neondb_owner}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis (Optional - for caching and sessions)
+  redis:
+    image: redis:7-alpine
+    container_name: banglar_yuva_sathi_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  default:
+    name: banglar_yuva_sathi_network
